@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""目的、要件、トレーサビリティ表、非機能の対応表の対応を検査する。
+
+使い方: python scripts/check_trace.py [リポジトリのルート] [--template]
+--template を付けると、テンプレートの例の行とプレースホルダを違反にしない。
+"""
+import re
+import sys
+from pathlib import Path
+
+ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
+TEMPLATE = "--template" in sys.argv
+ROOT = Path(ARGS[0]) if ARGS else Path(__file__).resolve().parent.parent
+DOCS = ROOT / "docs"
+
+GOAL_STATES = ("案", "承認", "見直し中")
+REQ_STATES = ("候補", "承認", "実装中", "検証済", "見送り")
+PRIORITIES = ("必須", "重要", "任意")
+TRACE_STATES = ("未着手", "実装中", "検証済", "見送り")
+NFR_KINDS = ("対象", "一部", "対象外", "未定")
+NFR_ROWS = 35
+PLACEHOLDER = "仮の値と見直しの条件を書く"
+
+
+def table(path, header):
+    """見出しの行が一致する表の行（セルのリスト）を返す。"""
+    lines = [line.strip() for line in path.read_text(encoding="utf-8").split("\n")]
+    if lines.count(header) != 1:
+        return None
+    start = lines.index(header) + 2
+    rows = []
+    for line in lines[start:]:
+        if not line.startswith("|"):
+            break
+        rows.append([cell.strip() for cell in line[1:-1].split("|")])
+    return rows
+
+
+def items(cell):
+    return [item.strip() for item in cell.split(",") if item.strip()]
+
+
+def check():
+    errors = []
+
+    def need(path, header):
+        rows = table(path, header) if path.exists() else None
+        if rows is None:
+            errors.append(f"{path.relative_to(ROOT)} に、次の見出しの表が 1 つではありません: {header}")
+            return []
+        width = header.count("|") - 1
+        for row in rows:
+            if len(row) != width:
+                errors.append(f"{path.relative_to(ROOT)} の表の列の数が違います: {row}")
+        return [row for row in rows if len(row) == width]
+
+    goals = need(DOCS / "goals.md", "| ID | 目的 | 成功基準 | 測り方 | 状態 |")
+    requirements = need(DOCS / "requirements.md", "| ID | 要件 | 目的 | 優先度 | 状態 | 出所 |")
+    trace = need(DOCS / "traceability.md", "| 要件 | 設計 | 実装 | 単体 | 結合 | 総合 | 受入 | 状態 |")
+    nfr = need(DOCS / "nfr-grade-mapping.md", "| 番号 | 大項目 | 中項目 | 区分 | 対応する要件、文書 | 理由、現時点の内容 |")
+    unrelated = need(DOCS / "nfr-grade-mapping.md", "| 要件 | 理由 |")
+
+    # 目的
+    goal_ids = []
+    for goal_id, _, criterion, measure, state in goals:
+        if not re.fullmatch(r"GOAL-\d{2,}", goal_id) or goal_id in goal_ids:
+            errors.append(f"目的の ID が不正か重複しています: {goal_id}")
+        goal_ids.append(goal_id)
+        if state not in GOAL_STATES:
+            errors.append(f"{goal_id} の状態が決めた値ではありません: {state}")
+        if not criterion or not measure:
+            errors.append(f"{goal_id} に、成功基準か測り方がありません")
+
+    # 要件
+    req_ids, used_goals = [], set()
+    for req_id, text, goal_refs, priority, state, origin in requirements:
+        if not re.fullmatch(r"REQ-\d{3,}", req_id) or req_id in req_ids:
+            errors.append(f"要件の ID が不正か重複しています: {req_id}")
+        req_ids.append(req_id)
+        refs = items(goal_refs)
+        if not refs:
+            errors.append(f"{req_id} が、どの目的にもたどれません")
+        for ref in refs:
+            if ref not in goal_ids:
+                errors.append(f"{req_id} の目的がありません: {ref}")
+            used_goals.add(ref)
+        if priority not in PRIORITIES:
+            errors.append(f"{req_id} の優先度が決めた値ではありません: {priority}")
+        if state not in REQ_STATES:
+            errors.append(f"{req_id} の状態が決めた値ではありません: {state}")
+        if not origin or origin == "-":
+            errors.append(f"{req_id} に出所がありません")
+    errors += [f"どの要件にもつながらない目的があります: {g}" for g in goal_ids if g not in used_goals]
+
+    # トレーサビリティ
+    test_names = {p.stem for p in ROOT.glob("tests/**/test_*.py")}
+    traced = {}
+    for req_id, _, implementation, *tests, state in trace:
+        traced[req_id] = state
+        if state not in TRACE_STATES:
+            errors.append(f"traceability.md の {req_id} の状態が決めた値ではありません: {state}")
+        if implementation != "-":
+            for path in items(implementation):
+                if not (ROOT / path).exists():
+                    errors.append(f"traceability.md の {req_id} の実装がありません: {path}")
+        names = [name for cell in tests for name in items(cell)]
+        for name in names:
+            if name not in ("-", "n/a") and name not in test_names:
+                errors.append(f"traceability.md の {req_id} のテストのファイルがありません: {name}")
+        if state == "検証済" and "-" in [implementation, *names]:
+            errors.append(f"traceability.md の {req_id} は検証済なのに、未実装か未作成（-）があります")
+    errors += [f"traceability.md にない要件: {r}" for r in req_ids if r not in traced]
+    errors += [f"requirements.md にない要件（traceability.md）: {r}" for r in traced if r not in req_ids]
+    for req_id, _, _, _, state, _ in requirements:
+        if state == "検証済" and traced.get(req_id) != "検証済":
+            errors.append(f"{req_id} は検証済ですが、トレーサビリティ表では検証済ではありません")
+
+    # 非機能
+    if len(nfr) != NFR_ROWS:
+        errors.append(f"非機能要求グレードの中項目が {NFR_ROWS} 行ではありません: {len(nfr)} 行")
+    related = set()
+    for number, _, _, kind, refs, reason in nfr:
+        if kind not in NFR_KINDS:
+            errors.append(f"{number} の区分が決めた値ではありません: {kind}")
+        if not reason or reason == "-":
+            errors.append(f"{number} に理由がありません")
+        if reason == PLACEHOLDER and not TEMPLATE:
+            errors.append(f"{number} がテンプレートのままです")
+        if kind == "未定" and not re.search(r"見直[さしすせそ]", reason):
+            errors.append(f"{number} は未定なので、仮の値と見直しの条件を書いてください")
+        if kind in ("対象", "一部") and refs == "-":
+            errors.append(f"{number} は「{kind}」なのに、対応する要件、文書がありません")
+        for ref in items(refs):
+            if ref == "-":
+                continue
+            if ref.startswith("REQ-"):
+                if ref not in req_ids:
+                    errors.append(f"{number} の要件がありません: {ref}")
+                elif kind in ("対象外", "未定"):
+                    errors.append(f"{number} は「{kind}」なので、要件を書けません: {ref}")
+                else:
+                    related.add(ref)
+            elif not (ROOT / ref).exists() and not (DOCS / ref).exists():
+                errors.append(f"{number} の参照先がありません: {ref}")
+    excluded = {row[0] for row in unrelated}
+    for req_id, reason in unrelated:
+        if req_id not in req_ids:
+            errors.append(f"非機能に関係しない要件が、requirements.md にありません: {req_id}")
+        if not reason or reason == "-":
+            errors.append(f"非機能に関係しない要件の理由がありません: {req_id}")
+    errors += [f"非機能の対応表と、関係しない要件の表の両方にあります: {r}" for r in sorted(related & excluded)]
+    errors += [f"非機能に関係するかどうかが決まっていません: {r}" for r in req_ids if r not in related | excluded]
+
+    # テンプレートの例の行
+    if not TEMPLATE:
+        for name in ("goals.md", "requirements.md", "nfr-grade-mapping.md"):
+            if "（例）" in (DOCS / name).read_text(encoding="utf-8"):
+                errors.append(f"{name} に、テンプレートの例（（例））が残っています")
+    return errors
+
+
+def main():
+    # Windows の端末の既定の文字コードでは、日本語や記号を表示できないことがある
+    sys.stdout.reconfigure(encoding="utf-8")
+    errors = check()
+    for error in errors:
+        print(f"NG: {error}")
+    if errors:
+        return 1
+    print("OK: 目的、要件、トレーサビリティ、非機能の対応の検査に合格しました")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

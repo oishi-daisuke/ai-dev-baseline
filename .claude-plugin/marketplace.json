@@ -1,0 +1,13 @@
+{
+  "name": "ai-dev-baseline",
+  "owner": {
+    "name": "oishi-daisuke"
+  },
+  "plugins": [
+    {
+      "name": "ai-dev-baseline",
+      "source": "./",
+      "description": "要求管理と品質保証のベースラインに従って、AI で開発するためのスキル集"
+    }
+  ]
+}

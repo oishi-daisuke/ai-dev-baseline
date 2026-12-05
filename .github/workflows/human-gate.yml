@@ -1,0 +1,64 @@
+# 人の承認が必要なファイルを変える PR を、所有者が human-approved ラベルを付けるまで不合格にする。
+# PROTECTED に、守るパスを書く。PROTECTED_EXISTING のパスは、既存のファイルの変更と削除だけを止め、追加は通す。
+# OWNER は個人のリポジトリの所有者。組織のリポジトリでは、承認する人の GitHub のログイン名に置き換える。
+name: human-gate
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 守るパスの変更と、承認のラベルを確かめる
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          OWNER: ${{ github.repository_owner }}
+          # 人の領域、AI への規則、検査そのもの。検査を弱める変更も人の承認を要る
+          PROTECTED: |
+            human/
+            CLAUDE.md
+            AGENTS.md
+            .github/
+            scripts/check_baseline.py
+          PROTECTED_EXISTING: ""
+        run: |
+          set -eu
+          changed=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[] | "\(.status)\t\(.filename)\t\(.previous_filename // "")"')
+          hits=""
+          while IFS=$'\t' read -r status file previous; do
+            [ -z "$file" ] && continue
+            for p in $PROTECTED; do
+              case "$file" in "$p"*) hits="$hits $file";; esac
+              case "$previous" in "$p"*) hits="$hits $previous";; esac
+            done
+            if [ "$status" != "added" ]; then
+              for p in $PROTECTED_EXISTING; do
+                case "$file" in "$p"*) hits="$hits $file";; esac
+                case "$previous" in "$p"*) hits="$hits $previous";; esac
+              done
+            fi
+          done <<< "$changed"
+          if [ -z "$hits" ]; then
+            echo "守るパスの変更はありません"
+            exit 0
+          fi
+          echo "人の承認が必要な変更: $hits"
+          # ラベルを付けたのが所有者であることを、PR のイベントで確かめる
+          approver=$(gh api --paginate "repos/$REPO/issues/$PR/events" \
+            --jq '[.[] | select(.event == "labeled" and .label.name == "human-approved")] | last | .actor.login // ""')
+          current=$(gh api "repos/$REPO/issues/$PR/labels" --jq '[.[].name] | index("human-approved") != null')
+          if [ "$current" = "true" ] && [ "$approver" = "$OWNER" ]; then
+            echo "所有者の承認があります"
+            exit 0
+          fi
+          echo "::error::所有者が human-approved ラベルを付けるまで、この PR は合格になりません"
+          exit 1
