@@ -24,6 +24,7 @@ jobs:
           OWNER: ${{ github.repository_owner }}
           PROTECTED: |
             docs/goals.md
+            docs/ux/
             CLAUDE.md
             AGENTS.md
           PROTECTED_EXISTING: |
