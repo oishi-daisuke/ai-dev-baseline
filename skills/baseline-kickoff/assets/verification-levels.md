@@ -6,7 +6,7 @@
 
 | 工程 | このプロジェクトの成果物 | 誰が承認するか |
 |---|---|---|
-| 要件定義 | `docs/goals.md`、`docs/requirements.md`、`docs/nfr-grade-mapping.md` | 所有者 |
+| 要件定義 | `docs/goals.md`、`docs/requirements.md`、`docs/nfr-grade-mapping.md` | 所有者（`goals.md` の変更と、`requirements.md` の承認に関わる変更は、`human-gate.yml` が承認のラベルを確かめる） |
 | 基本設計 | `docs/architecture.md`、権限の一覧、不変条件（`CLAUDE.md`） | 所有者 |
 | 詳細設計 | PR の設計メモと、コード | 自動の検査と、別のエージェントのレビュー |
 
