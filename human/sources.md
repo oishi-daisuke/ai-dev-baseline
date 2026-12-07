@@ -31,6 +31,9 @@
 | SRC-ISO15288 | ISO/IEC/IEEE 15288 Systems and software engineering — System life cycle processes | ISO/IEC/IEEE | 2023 | - | 未確認 | 2026-12-05 |
 | SRC-ISO25010 | ISO/IEC 25010 Product quality model（SQuaRE） | ISO/IEC | 2023 | - | 未確認 | 2026-12-05 |
 | SRC-ISO29119 | ISO/IEC/IEEE 29119 Software testing | ISO/IEC/IEEE | - | - | 未確認 | 2026-12-05 |
+| SRC-ISO9241-11 | ISO 9241-11 Ergonomics of human-system interaction — Part 11: Usability: Definitions and concepts | ISO | 2018 | - | 未確認 | 2026-12-05 |
+| SRC-ISO9241-210 | ISO 9241-210 Ergonomics of human-system interaction — Part 210: Human-centred design for interactive systems | ISO | 2019 | - | 未確認 | 2026-12-05 |
+| SRC-WCAG | Web Content Accessibility Guidelines（WCAG）2.2。日本では JIS X 8341-3 が対応する | W3C | 2.2 | https://www.w3.org/TR/WCAG22/ | 未確認 | 2026-12-05 |
 
 ## セキュリティと AI のリスク
 
@@ -51,3 +54,9 @@
 | ID | 名称 | 発行者 | 版、公開日 | URL | 確認の状態 | 確認日 |
 |---|---|---|---|---|---|---|
 | SRC-VMPORTAL | vm-portal のレビューで見つかった点（Issue #66〜#75） | このベースラインの所有者 | 2026-12-05（`main` の `0f17c16` を対象） | https://github.com/oishi-daisuke/vm-portal | 本文確認 | 2026-12-05 |
+
+## 書籍
+
+| ID | 名称 | 発行者 | 版、公開日 | URL | 確認の状態 | 確認日 |
+|---|---|---|---|---|---|---|
+| SRC-WB | Working Backwards（Colin Bryar、Bill Carr 著）。PR/FAQ の手法 | St. Martin's Press | 2021 | - | 未確認 | 2026-12-05 |

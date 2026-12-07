@@ -1,5 +1,7 @@
 # 人の承認が必要なファイルを変える PR を、所有者が human-approved ラベルを付けるまで不合格にする。
 # PROTECTED に、守るパスを書く。PROTECTED_EXISTING のパスは、既存のファイルの変更と削除だけを止め、追加は通す。
+# docs/requirements.md は、ファイル全体ではなく、承認に関わる行の変更だけを止める。
+# 状態を「承認」にする行、承認済みの行の変更と削除が対象。候補の追加や変更は通す。
 # OWNER は個人のリポジトリの所有者。組織のリポジトリでは、承認する人の GitHub のログイン名に置き換える。
 name: human-gate
 
@@ -16,14 +18,21 @@ jobs:
   gate:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: 守るパスの変更と、承認のラベルを確かめる
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           OWNER: ${{ github.repository_owner }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REQUIREMENTS: docs/requirements.md
           PROTECTED: |
             docs/goals.md
+            docs/ux/
             CLAUDE.md
             AGENTS.md
           PROTECTED_EXISTING: |
@@ -45,6 +54,32 @@ jobs:
               done
             fi
           done <<< "$changed"
+          # 要件は、承認に関わる行の変更だけを数える
+          git show "$BASE_SHA:$REQUIREMENTS" > /tmp/req_base 2>/dev/null || : > /tmp/req_base
+          git show "$HEAD_SHA:$REQUIREMENTS" > /tmp/req_head 2>/dev/null || : > /tmp/req_head
+          req_hits=$(python3 - /tmp/req_base /tmp/req_head <<'PY'
+          import re, sys
+          def rows(path):
+              found = {}
+              for line in open(path, encoding="utf-8"):
+                  line = line.strip()
+                  # check_trace.py と同じく、| の前後の空白の有無を問わない
+                  if re.match(r"\|\s*REQ-", line):
+                      cells = [c.strip() for c in line[1:-1].split("|")]
+                      found[cells[0]] = cells
+              return found
+          base, head = rows(sys.argv[1]), rows(sys.argv[2])
+          for req in sorted(set(base) | set(head)):
+              old, new = base.get(req), head.get(req)
+              if old == new:
+                  continue
+              approved_before = old is not None and len(old) > 4 and old[4] == "承認"
+              approved_after = new is not None and len(new) > 4 and new[4] == "承認"
+              if approved_before or approved_after:
+                  print(f"{req}")
+          PY
+          )
+          for r in $req_hits; do hits="$hits $REQUIREMENTS:$r"; done
           if [ -z "$hits" ]; then
             echo "守るパスの変更はありません"
             exit 0

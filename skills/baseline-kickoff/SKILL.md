@@ -20,10 +20,17 @@ description: 新しいシステム開発プロジェクトやアプリケーシ�
 - 例外なしに守ること（不変条件）。例: 他の利用者のデータを見せない、変更をすべて記録する
 - 人の承認なしに変えてはいけないもの（権限の定義、セキュリティのテストなど）（P-30）
 - AI を組み込むか。組み込むなら、AI に任せる判断と、人に確認させる条件（P-07）
+- 誰が UX を評価するか（実際の利用者か、その代わりか）。PR/FAQ を書くか（任意。展開の仕方で決める）（P-18）
 
 ### 2. 文書の骨組みを置く
 
-`assets/` のテンプレートを、プロジェクトの `docs/` に写す。テンプレートの例の行は消し、1 で聞いた内容で埋める。
+`scripts/init_project.py` で、`assets/` のテンプレートをプロジェクトに写す。手で写さない。写し忘れと、写すときの書き換えを防ぐため（P-36）。既にあるファイルは上書きされない。Codex を使うなら `--agents-md` を付ける。
+
+```
+python <このスキルのフォルダ>/scripts/init_project.py <プロジェクトのパス>
+```
+
+写したあと、テンプレートの例の行は消し、1 で聞いた内容で埋める。写される先は次のとおり。
 
 | テンプレート | 置き先 | 内容 |
 |---|---|---|
@@ -31,7 +38,7 @@ description: 新しいシステム開発プロジェクトやアプリケーシ�
 | `assets/requirements.md` | `docs/requirements.md` | 要件の表（P-02、P-04、P-05） |
 | `assets/traceability.md` | `docs/traceability.md` | V字モデルの対応表（P-10、P-11） |
 | `assets/verification-levels.md` | `docs/verification-levels.md` | 工程とテストの種類の対応（P-11、P-12） |
-| `assets/nfr-grade-mapping.md` | `docs/nfr-grade-mapping.md` | 非機能要求グレードの対応表（P-20、P-21） |
+| `assets/nfr-grade-mapping.md` | `docs/nfr-grade-mapping.md` | 非機能要求グレードの対応表と、グレードにない観点（P-20、P-21、P-24） |
 | `assets/CLAUDE.md` | `CLAUDE.md`（Codex なら `AGENTS.md`） | AI の開発ループの規則 |
 | `assets/check_trace.py` | `scripts/check_trace.py` | 文書の対応の検査（P-36） |
 | `assets/human-gate.yml` | `.github/workflows/human-gate.yml` | 人の承認が必要な変更を止める CI（P-30） |
@@ -40,6 +47,8 @@ description: 新しいシステム開発プロジェクトやアプリケーシ�
 
 ### 3. 検査を動かす
 
+既存のプロジェクトにベースラインの更新を取り込むときは、`init_project.py <プロジェクトのパス> --diff` で、テンプレートとの違い（足りない表や列、スクリプトの差分）を表示し、直す（P-36）。
+
 `python scripts/check_trace.py` を実行し、合格させる。CI にも入れる（P-36）。
 
 ### 4. 人の承認を待つ
@@ -47,6 +56,7 @@ description: 新しいシステム開発プロジェクトやアプリケーシ�
 次は AI が作った案のまま確定させない。PR に「人の承認が必要」と書いて、所有者の確認を待つ（P-13、P-14）。
 
 - `docs/goals.md` の目的と成功基準
+- `docs/requirements.md` の要件と、その状態（承認は人だけが行う）
 - 不変条件と、人の承認が必要なものの一覧（`CLAUDE.md`）
 - 非機能の「対象外」と「未定」の判断
 
