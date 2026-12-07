@@ -14,7 +14,7 @@
 次の変更は、所有者が PR に `human-approved` ラベルを付けるまで、CI（`.github/workflows/human-gate.yml`）が不合格にします。AI は提案だけを書いて止まります。
 
 - `docs/goals.md`（目的と成功基準）
-- `docs/requirements.md`（要件。追加、変更、状態の変更を含む）
+- `docs/requirements.md` のうち、状態を「承認」にする変更と、承認済みの要件の変更と削除（「候補」の追加と変更は、ラベルなしで通る）
 - `docs/ux/`（人による UX 評価の記録。追加も含む）
 - （例）権限の一覧
 - （例）`tests/security/` の既存のテストの変更と削除（新しいテストの追加はよい）
