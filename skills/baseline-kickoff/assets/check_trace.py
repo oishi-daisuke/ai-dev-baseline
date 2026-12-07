@@ -2,6 +2,7 @@
 """目的、要件、トレーサビリティ表、非機能の対応表の対応を検査する。
 
 UX の列が「人の評価待ち」の要件は、不合格にはせず、INFO として一覧で表示する。
+目的ごとの取り込み状況を、Markdown の表で表示する（PR に貼れる）。
 
 使い方: python scripts/check_trace.py [リポジトリのルート] [--template]
 --template を付けると、テンプレートの例の行とプレースホルダを違反にしない。
@@ -16,7 +17,7 @@ ROOT = Path(ARGS[0]) if ARGS else Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 
 GOAL_STATES = ("案", "承認", "見直し中")
-REQ_STATES = ("候補", "承認", "実装中", "検証済", "見送り")
+REQ_STATES = ("候補", "承認", "見送り")
 PRIORITIES = ("必須", "重要", "任意")
 TRACE_STATES = ("未着手", "実装中", "検証済", "見送り")
 NFR_KINDS = ("対象", "一部", "対象外", "未定")
@@ -126,9 +127,12 @@ def check():
             errors.append(f"traceability.md の {req_id} は検証済なのに、UX の列が「{ux}」です。人の評価の記録のパスか n/a を書いてください")
     errors += [f"traceability.md にない要件: {r}" for r in req_ids if r not in traced]
     errors += [f"requirements.md にない要件（traceability.md）: {r}" for r in traced if r not in req_ids]
-    for req_id, _, _, _, state, _ in requirements:
-        if state == "検証済" and traced.get(req_id) != "検証済":
-            errors.append(f"{req_id} は検証済ですが、トレーサビリティ表では検証済ではありません")
+    req_state = {row[0]: row[4] for row in requirements}
+    for req_id, state in traced.items():
+        if state in ("実装中", "検証済") and req_state.get(req_id, "承認") != "承認":
+            errors.append(f"traceability.md の {req_id} は「{state}」ですが、requirements.md で承認されていません（{req_state[req_id]}）")
+        if req_state.get(req_id) == "見送り" and state != "見送り":
+            errors.append(f"{req_id} は requirements.md で見送りですが、traceability.md では「{state}」です")
 
     # 非機能
     if len(nfr) != NFR_ROWS:
@@ -174,15 +178,36 @@ def check():
         for name in ("goals.md", "requirements.md", "nfr-grade-mapping.md"):
             if "（例）" in (DOCS / name).read_text(encoding="utf-8"):
                 errors.append(f"{name} に、テンプレートの例（（例））が残っています")
-    return errors, ux_pending
+    summary = goal_summary(goals, requirements, traced, ux_pending)
+    return errors, ux_pending, summary
+
+
+def goal_summary(goals, requirements, traced, ux_pending):
+    """目的ごとに、要件の承認と、実装、検証の進み具合を数える。"""
+    lines = [
+        "| 目的 | 要件 | 承認 | 未着手 | 実装中 | 検証済 | 見送り | 人の UX 評価待ち |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for goal_id, *_ in goals:
+        mine = [row for row in requirements if goal_id in items(row[2])]
+        states = [traced.get(row[0]) for row in mine]
+        pending = [row[0] for row in mine if row[0] in ux_pending]
+        lines.append(
+            f"| {goal_id} | {len(mine)} | {sum(row[4] == '承認' for row in mine)} | "
+            f"{states.count('未着手')} | {states.count('実装中')} | {states.count('検証済')} | "
+            f"{states.count('見送り')} | {', '.join(pending) or '-'} |"
+        )
+    return lines
 
 
 def main():
     # Windows の端末の既定の文字コードでは、日本語や記号を表示できないことがある
     sys.stdout.reconfigure(encoding="utf-8")
-    errors, ux_pending = check()
+    errors, ux_pending, summary = check()
     for error in errors:
         print(f"NG: {error}")
+    print("目的ごとの取り込み状況:")
+    print("\n".join(summary))
     if ux_pending:
         print(f"INFO: 人の UX 評価が残っている要件（{len(ux_pending)} 件）: {', '.join(ux_pending)}")
     if errors:
