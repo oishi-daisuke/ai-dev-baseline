@@ -58,12 +58,13 @@ jobs:
           git show "$BASE_SHA:$REQUIREMENTS" > /tmp/req_base 2>/dev/null || : > /tmp/req_base
           git show "$HEAD_SHA:$REQUIREMENTS" > /tmp/req_head 2>/dev/null || : > /tmp/req_head
           req_hits=$(python3 - /tmp/req_base /tmp/req_head <<'PY'
-          import sys
+          import re, sys
           def rows(path):
               found = {}
               for line in open(path, encoding="utf-8"):
                   line = line.strip()
-                  if line.startswith("| REQ-"):
+                  # check_trace.py と同じく、| の前後の空白の有無を問わない
+                  if re.match(r"\|\s*REQ-", line):
                       cells = [c.strip() for c in line[1:-1].split("|")]
                       found[cells[0]] = cells
               return found
