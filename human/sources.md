@@ -40,6 +40,9 @@
 | SRC-OWASP-LLM | OWASP Top 10 for LLM Applications | OWASP GenAI Security Project | 2026 年版 | https://genai.owasp.org/ | 存在確認 | 2026-12-05 |
 | SRC-NIST-SSDF | NIST SP 800-218 Secure Software Development Framework、SP 800-218A（生成 AI 向けの拡張） | NIST | - | - | 未確認 | 2026-12-05 |
 | SRC-NIST-AIRMF | NIST AI RMF 1.0、NIST AI 600-1（生成 AI プロファイル） | NIST | - | - | 未確認 | 2026-12-05 |
+| SRC-METI-SBOM | ソフトウェア管理に向けたSBOM（Software Bill of Materials）の導入に関する手引 | 経済産業省 | ver 2.0 | - | 未確認 | 2026-12-07 |
+| SRC-NTIA-SBOM | The Minimum Elements For a Software Bill of Materials (SBOM) | NTIA（米国商務省） | 2021 | - | 未確認 | 2026-12-07 |
+| SRC-EU-CRA | Cyber Resilience Act（Regulation (EU) 2024/2847） | 欧州連合 | 2024 | - | 未確認 | 2026-12-07 |
 
 ## 実践の記録
 
