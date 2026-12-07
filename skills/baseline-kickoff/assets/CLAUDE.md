@@ -14,6 +14,7 @@
 次の変更は、所有者が PR に `human-approved` ラベルを付けるまで、CI（`.github/workflows/human-gate.yml`）が不合格にします。AI は提案だけを書いて止まります。
 
 - `docs/goals.md`（目的と成功基準）
+- `docs/ux/`（人による UX 評価の記録。追加も含む）
 - （例）権限の一覧
 - （例）`tests/security/` の既存のテストの変更と削除（新しいテストの追加はよい）
 - この `CLAUDE.md` の「不変条件」と「人の承認が必要な変更」
@@ -41,5 +42,5 @@
 
 - 単体テストと `python scripts/check_trace.py` が CI で合格している。
 - 結合と総合のテストは、実行結果のファイルと対象のコミットを PR に添付する。CI で実行していない検証を「CI で確認する」と書かない。
-- `docs/traceability.md` を同じ PR で更新する。非機能への影響の有無と理由を PR に書き、影響があれば `docs/nfr-grade-mapping.md` を更新する。
+- `docs/traceability.md` を同じ PR で更新する。UX の列は、人が評価するまで `人の評価待ち` のままにし、AI が評価済にしない。非機能への影響の有無と理由を PR に書き、影響があれば `docs/nfr-grade-mapping.md` を更新する。
 - PR に、変更内容、テスト結果、実行していない検証とその理由、人の確認が必要な点を書く。

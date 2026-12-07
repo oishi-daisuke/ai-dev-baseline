@@ -20,6 +20,7 @@ description: 新しいシステム開発プロジェクトやアプリケーシ�
 - 例外なしに守ること（不変条件）。例: 他の利用者のデータを見せない、変更をすべて記録する
 - 人の承認なしに変えてはいけないもの（権限の定義、セキュリティのテストなど）（P-30）
 - AI を組み込むか。組み込むなら、AI に任せる判断と、人に確認させる条件（P-07）
+- 誰が UX を評価するか（実際の利用者か、その代わりか）。PR/FAQ を書くか（任意。展開の仕方で決める）（P-18）
 
 ### 2. 文書の骨組みを置く
 
@@ -31,7 +32,7 @@ description: 新しいシステム開発プロジェクトやアプリケーシ�
 | `assets/requirements.md` | `docs/requirements.md` | 要件の表（P-02、P-04、P-05） |
 | `assets/traceability.md` | `docs/traceability.md` | V字モデルの対応表（P-10、P-11） |
 | `assets/verification-levels.md` | `docs/verification-levels.md` | 工程とテストの種類の対応（P-11、P-12） |
-| `assets/nfr-grade-mapping.md` | `docs/nfr-grade-mapping.md` | 非機能要求グレードの対応表（P-20、P-21） |
+| `assets/nfr-grade-mapping.md` | `docs/nfr-grade-mapping.md` | 非機能要求グレードの対応表と、グレードにない観点（P-20、P-21、P-24） |
 | `assets/CLAUDE.md` | `CLAUDE.md`（Codex なら `AGENTS.md`） | AI の開発ループの規則 |
 | `assets/check_trace.py` | `scripts/check_trace.py` | 文書の対応の検査（P-36） |
 | `assets/human-gate.yml` | `.github/workflows/human-gate.yml` | 人の承認が必要な変更を止める CI（P-30） |
