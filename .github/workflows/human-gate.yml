@@ -1,4 +1,4 @@
-# 人の承認が必要なファイルを変える PR を、所有者が human-approved ラベルを付けるまで不合格にする。
+# 人の承認が必要なファイルを変える PR を、所有者が対象 SHA をコメントで承認し、human-approved ラベルを付けるまで不合格にする。
 # PROTECTED に、守るパスを書く。PROTECTED_EXISTING のパスは、既存のファイルの変更と削除だけを止め、追加は通す。
 # OWNER は個人のリポジトリの所有者。組織のリポジトリでは、承認する人の GitHub のログイン名に置き換える。
 name: human-gate
@@ -23,12 +23,18 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           OWNER: ${{ github.repository_owner }}
           # 人の領域、AI への規則、検査そのもの。検査を弱める変更も人の承認を要る
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PROTECTED: |
             human/
             CLAUDE.md
             AGENTS.md
             .github/
             scripts/check_baseline.py
+            tests/
+            skills/baseline-kickoff/assets/human-gate.yml
+            skills/baseline-kickoff/assets/check-trace.yml
+            skills/baseline-kickoff/assets/check_trace.py
+            skills/baseline-kickoff/assets/nfr-catalog.txt
           PROTECTED_EXISTING: ""
         run: |
           set -eu
@@ -52,13 +58,28 @@ jobs:
             exit 0
           fi
           echo "人の承認が必要な変更: $hits"
-          # ラベルを付けたのが所有者であることを、PR のイベントで確かめる
-          approver=$(gh api --paginate "repos/$REPO/issues/$PR/events" \
-            --jq '[.[] | select(.event == "labeled" and .label.name == "human-approved")] | last | .actor.login // ""')
-          current=$(gh api "repos/$REPO/issues/$PR/labels" --jq '[.[].name] | index("human-approved") != null')
-          if [ "$current" = "true" ] && [ "$approver" = "$OWNER" ]; then
-            echo "所有者の承認があります"
-            exit 0
-          fi
-          echo "::error::所有者が human-approved ラベルを付けるまで、この PR は合格になりません"
-          exit 1
+          # コメントはデータとして読み、所有者と対象コミットを完全一致で照合する。
+          python3 - <<'APPROVAL'
+          import json
+          import os
+          import subprocess
+
+          def records(resource):
+              url = f"repos/{os.environ['REPO']}/issues/{os.environ['PR']}/{resource}"
+              pages = json.loads(subprocess.check_output(["gh", "api", "--paginate", "--slurp", url]))
+              return [item for page in pages for item in page]
+
+          owner = os.environ["OWNER"].casefold()
+          label = "human-approved"
+          expected = f"{label} {os.environ['HEAD_SHA']}"
+          events = [e for e in records("events") if e["event"] in ("labeled", "unlabeled")
+                    and e["label"]["name"] == label]
+          active = any(item["name"] == label for item in records("labels"))
+          if (not active or not events or events[-1]["event"] != "labeled"
+                  or (events[-1].get("actor") or {}).get("login", "").casefold() != owner):
+              raise SystemExit(f"所有者が PR に「{expected}」とコメントし、{label} ラベルを付けてください")
+          if not any((c.get("user") or {}).get("login", "").casefold() == owner
+                     and (c.get("body") or "").strip() == expected for c in records("comments")):
+              raise SystemExit(f"所有者が PR に「{expected}」とコメントし、ラベルを付け直してください")
+          print(f"所有者の承認を確認しました: {expected}")
+          APPROVAL

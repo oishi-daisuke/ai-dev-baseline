@@ -26,6 +26,8 @@ FILES = [
     ("nfr-grade-mapping.md", "docs/nfr-grade-mapping.md", "doc"),
     ("CLAUDE.md", "CLAUDE.md", "doc"),
     ("check_trace.py", "scripts/check_trace.py", "file"),
+    ("check-trace.yml", ".github/workflows/check-trace.yml", "file"),
+    ("nfr-catalog.txt", "scripts/nfr-catalog.txt", "file"),
     ("human-gate.yml", ".github/workflows/human-gate.yml", "file"),
 ]
 
@@ -58,13 +60,17 @@ def structure(path):
 
 def init(root, agents_md):
     copied, skipped = [], []
-    for source, dest, _ in targets(agents_md):
+    for source, dest, kind in targets(agents_md):
         path = root / dest
         if path.exists():
             skipped.append(dest)
             continue
         path.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source, path)
+        if agents_md and kind == "doc":
+            text = source.read_text(encoding="utf-8").replace("CLAUDE.md", "AGENTS.md")
+            path.write_text(text, encoding="utf-8")
+        else:
+            shutil.copyfile(source, path)
         copied.append(dest)
     for dest in copied:
         print(f"写した: {dest}")

@@ -121,7 +121,13 @@ def check():
 
     # テンプレートが、それ自身の検査に合格すること
     kickoff = SKILLS / "baseline-kickoff" / "assets"
-    if (kickoff / "check_trace.py").exists():
+    required = ("check_trace.py", "nfr-catalog.txt", "human-gate.yml", "check-trace.yml",
+                "goals.md", "requirements.md", "traceability.md", "verification-levels.md",
+                "nfr-grade-mapping.md", "CLAUDE.md")
+    missing = [name for name in required if not (kickoff / name).is_file()]
+    if missing:
+        errors.append(f"配布ファイルがありません: {missing}")
+    else:
         errors += check_template(kickoff)
     return errors, warnings
 
@@ -134,6 +140,8 @@ def check_template(assets):
     with tempfile.TemporaryDirectory() as tmp:
         docs = Path(tmp) / "docs"
         docs.mkdir()
+        (Path(tmp) / "scripts").mkdir()
+        shutil.copy(assets / "nfr-catalog.txt", Path(tmp) / "scripts")
         for name in ("goals.md", "requirements.md", "traceability.md", "nfr-grade-mapping.md", "verification-levels.md"):
             shutil.copy(assets / name, docs / name)
         result = subprocess.run(
@@ -141,7 +149,7 @@ def check_template(assets):
             capture_output=True, text=True, encoding="utf-8",
         )
         if result.returncode != 0:
-            return [f"テンプレートが check_trace.py に合格しません: {result.stdout.strip()}"]
+            return [f"テンプレートが check_trace.py に合格しません: {(result.stdout + result.stderr).strip()}"]
     return []
 
 

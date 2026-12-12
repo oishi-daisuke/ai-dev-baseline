@@ -41,6 +41,8 @@ python <このスキルのフォルダ>/scripts/init_project.py <プロジェク
 | `assets/nfr-grade-mapping.md` | `docs/nfr-grade-mapping.md` | 非機能要求グレードの対応表と、グレードにない観点（P-20、P-21、P-24） |
 | `assets/CLAUDE.md` | `CLAUDE.md`（Codex なら `AGENTS.md`） | AI の開発ループの規則 |
 | `assets/check_trace.py` | `scripts/check_trace.py` | 文書の対応の検査（P-36） |
+| `assets/nfr-catalog.txt` | `scripts/nfr-catalog.txt` | 非機能の中項目の照合用一覧（P-20、P-36） |
+| `assets/check-trace.yml` | `.github/workflows/check-trace.yml` | PR で文書の対応を検査する CI（P-36） |
 | `assets/human-gate.yml` | `.github/workflows/human-gate.yml` | 人の承認が必要な変更を止める CI（P-30） |
 
 要件の書き方は `baseline-requirements`、検証とトレーサビリティは `baseline-verification`、非機能は `baseline-nfr`、AI の開発ループは `baseline-ai-guardrails` のスキルに従う。
@@ -49,7 +51,7 @@ python <このスキルのフォルダ>/scripts/init_project.py <プロジェク
 
 既存のプロジェクトにベースラインの更新を取り込むときは、`init_project.py <プロジェクトのパス> --diff` で、テンプレートとの違い（足りない表や列、スクリプトの差分）を表示し、直す（P-36）。
 
-`python scripts/check_trace.py` を実行し、合格させる。CI にも入れる（P-36）。
+`python scripts/check_trace.py` を実行し、合格させる。生成した CI が動くことを確認する。既存の CI がある場合は不足する検査を統合する（P-36）。単体テストは別に設定する（P-15）。
 
 ### 4. 人の承認を待つ
 

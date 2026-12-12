@@ -4,3 +4,8 @@
 /CLAUDE.md @oishi-daisuke
 /.github/ @oishi-daisuke
 /scripts/check_baseline.py @oishi-daisuke
+/tests/ @oishi-daisuke
+/skills/baseline-kickoff/assets/human-gate.yml @oishi-daisuke
+/skills/baseline-kickoff/assets/check-trace.yml @oishi-daisuke
+/skills/baseline-kickoff/assets/check_trace.py @oishi-daisuke
+/skills/baseline-kickoff/assets/nfr-catalog.txt @oishi-daisuke
