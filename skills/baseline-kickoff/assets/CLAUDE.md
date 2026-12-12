@@ -11,14 +11,16 @@
 
 ## 人の承認が必要な変更
 
-次の変更は、所有者が PR に `human-approved` ラベルを付けるまで、CI（`.github/workflows/human-gate.yml`）が不合格にします。AI は提案だけを書いて止まります。
+次の変更は、所有者が最新のコミット SHA をコメントで承認し、`human-approved` ラベルを付けるまで、CI（`.github/workflows/human-gate.yml`）が不合格にします。AI は提案だけを書いて止まります。
 
 - `docs/goals.md`（目的と成功基準）
 - `docs/requirements.md` のうち、状態を「承認」にする変更と、承認済みの要件の変更と削除（「候補」の追加と変更は、ラベルなしで通る）
 - `docs/ux/`（人による UX 評価の記録。追加も含む）
 - （例）権限の一覧
 - （例）`tests/security/` の既存のテストの変更と削除（新しいテストの追加はよい）
-- この `CLAUDE.md` の「不変条件」と「人の承認が必要な変更」
+- この `CLAUDE.md`、AI への指示と CI ワークフロー、`scripts/check_trace.py`、`scripts/nfr-catalog.txt`
+
+所有者は PR の会話欄に `human-approved <最新コミットの40桁のSHA>` の1行だけを投稿します（山括弧は除く）。その後にラベルを付けます。追加コミットがあれば再確認し、新しい SHA でコメントしてラベルを付け直します。
 
 ## 指示の信頼
 

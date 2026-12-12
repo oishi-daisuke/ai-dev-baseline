@@ -21,7 +21,7 @@ REQ_STATES = ("候補", "承認", "見送り")
 PRIORITIES = ("必須", "重要", "任意")
 TRACE_STATES = ("未着手", "実装中", "検証済", "見送り")
 NFR_KINDS = ("対象", "一部", "対象外", "未定")
-NFR_ROWS = 35
+CATALOG = ROOT / "scripts/nfr-catalog.txt"
 EXTRA_VIEWS = ("使用性（UX）", "アクセシビリティ")
 UX_PENDING = "人の評価待ち"
 PLACEHOLDER = "仮の値と見直しの条件を書く"
@@ -43,6 +43,12 @@ def table(path, header):
 
 def items(cell):
     return [item.strip() for item in cell.split(",") if item.strip()]
+
+
+def project_file(name, base=ROOT):
+    path = base / name
+    return (not Path(name).is_absolute() and path.resolve().is_relative_to(ROOT.resolve())
+            and path.is_file())
 
 
 def check():
@@ -68,20 +74,22 @@ def check():
 
     # 目的
     goal_ids = []
-    for goal_id, _, criterion, measure, state in goals:
+    for goal_id, title, criterion, measure, state in goals:
         if not re.fullmatch(r"GOAL-\d{2,}", goal_id) or goal_id in goal_ids:
             errors.append(f"目的の ID が不正か重複しています: {goal_id}")
         goal_ids.append(goal_id)
         if state not in GOAL_STATES:
             errors.append(f"{goal_id} の状態が決めた値ではありません: {state}")
-        if not criterion or not measure:
-            errors.append(f"{goal_id} に、成功基準か測り方がありません")
+        if not title or not criterion or not measure:
+            errors.append(f"{goal_id} に、目的、成功基準、測り方のいずれかがありません")
 
     # 要件
     req_ids, used_goals = [], set()
     for req_id, text, goal_refs, priority, state, origin in requirements:
         if not re.fullmatch(r"REQ-\d{3,}", req_id) or req_id in req_ids:
             errors.append(f"要件の ID が不正か重複しています: {req_id}")
+        if not text:
+            errors.append(f"{req_id} の要件が空欄です")
         req_ids.append(req_id)
         refs = items(goal_refs)
         if not refs:
@@ -99,29 +107,38 @@ def check():
     errors += [f"どの要件にもつながらない目的があります: {g}" for g in goal_ids if g not in used_goals]
 
     # トレーサビリティ
-    test_names = {p.stem for p in ROOT.glob("tests/**/test_*.py")}
+    test_names = {p.stem for p in ROOT.glob("tests/**/test_*.py") if p.is_file()}
     traced, ux_pending = {}, []
-    for req_id, _, implementation, *tests, ux, state in trace:
+    for req_id, design, implementation, *tests, ux, state in trace:
+        if req_id in traced:
+            errors.append(f"traceability.md の要件が重複しています: {req_id}")
+            continue
+        if any(not items(cell) for cell in (design, implementation, *tests, ux)):
+            errors.append(f"traceability.md の {req_id} に空欄があります。未作成は - と書いてください")
+        if design != "-":
+            path, _, heading = design.partition(":")
+            if not heading.strip() or not (project_file(path.strip(), DOCS) or project_file(path.strip())):
+                errors.append(f"{req_id} の設計文書がないか見出しが未指定です: {design}")
         traced[req_id] = state
         if state not in TRACE_STATES:
             errors.append(f"traceability.md の {req_id} の状態が決めた値ではありません: {state}")
         if implementation != "-":
             for path in items(implementation):
-                if not (ROOT / path).exists():
+                if not project_file(path):
                     errors.append(f"traceability.md の {req_id} の実装がありません: {path}")
         names = [name for cell in tests for name in items(cell)]
         for name in names:
             if name not in ("-", "n/a") and name not in test_names:
                 errors.append(f"traceability.md の {req_id} のテストのファイルがありません: {name}")
-        if state == "検証済" and "-" in [implementation, *names]:
-            errors.append(f"traceability.md の {req_id} は検証済なのに、未実装か未作成（-）があります")
+        if state == "検証済" and "-" in [design, implementation, *names]:
+            errors.append(f"traceability.md の {req_id} は検証済なのに、設計、実装、テストのいずれかが未作成（-）があります")
         # UX は人が評価する。評価の記録ができるまで、検証済にしない
         if ux == UX_PENDING:
             if state != "見送り":
                 ux_pending.append(req_id)
         elif ux not in ("-", "n/a"):
             for path in items(ux):
-                if not (ROOT / path).exists():
+                if not project_file(path):
                     errors.append(f"traceability.md の {req_id} の UX 評価の記録がありません: {path}")
         if state == "検証済" and ux in ("-", UX_PENDING):
             errors.append(f"traceability.md の {req_id} は検証済なのに、UX の列が「{ux}」です。人の評価の記録のパスか n/a を書いてください")
@@ -131,12 +148,21 @@ def check():
     for req_id, state in traced.items():
         if state in ("実装中", "検証済") and req_state.get(req_id, "承認") != "承認":
             errors.append(f"traceability.md の {req_id} は「{state}」ですが、requirements.md で承認されていません（{req_state[req_id]}）")
+        if state == "見送り" and req_state.get(req_id) != "見送り":
+            errors.append(f"{req_id} は traceability.md だけが見送りです")
         if req_state.get(req_id) == "見送り" and state != "見送り":
             errors.append(f"{req_id} は requirements.md で見送りですが、traceability.md では「{state}」です")
 
     # 非機能
-    if len(nfr) != NFR_ROWS:
-        errors.append(f"非機能要求グレードの中項目が {NFR_ROWS} 行ではありません: {len(nfr)} 行")
+    expected = CATALOG.read_text(encoding="utf-8").splitlines() if CATALOG.is_file() else []
+    if len(expected) != 35 or len({line.split("|")[0] for line in expected}) != 35:
+        errors.append("scripts/nfr-catalog.txt に異なる35項目が必要です")
+    actual = ["|".join(row[:3]) for row in nfr]
+    for entry in expected:
+        if actual.count(entry) != 1:
+            errors.append(f"非機能の中項目が欠落、変更、または重複しています: {entry}")
+    for entry in sorted(set(actual) - set(expected)):
+        errors.append(f"未定義の中項目です: {entry}")
     related = set()
     views = [row[0] for row in extra]
     if sorted(views) != sorted(EXTRA_VIEWS):
@@ -150,7 +176,7 @@ def check():
             errors.append(f"{number} がテンプレートのままです")
         if kind == "未定" and not re.search(r"見直[さしすせそ]", reason):
             errors.append(f"{number} は未定なので、仮の値と見直しの条件を書いてください")
-        if kind in ("対象", "一部") and refs == "-":
+        if kind in ("対象", "一部") and (not items(refs) or "-" in items(refs)):
             errors.append(f"{number} は「{kind}」なのに、対応する要件、文書がありません")
         for ref in items(refs):
             if ref == "-":
@@ -162,7 +188,7 @@ def check():
                     errors.append(f"{number} は「{kind}」なので、要件を書けません: {ref}")
                 else:
                     related.add(ref)
-            elif not (ROOT / ref).exists() and not (DOCS / ref).exists():
+            elif not project_file(ref) and not project_file(ref, DOCS):
                 errors.append(f"{number} の参照先がありません: {ref}")
     excluded = {row[0] for row in unrelated}
     for req_id, reason in unrelated:
@@ -176,7 +202,7 @@ def check():
     # テンプレートの例の行
     if not TEMPLATE:
         for name in ("goals.md", "requirements.md", "nfr-grade-mapping.md"):
-            if "（例）" in (DOCS / name).read_text(encoding="utf-8"):
+            if (DOCS / name).is_file() and "（例）" in (DOCS / name).read_text(encoding="utf-8"):
                 errors.append(f"{name} に、テンプレートの例（（例））が残っています")
     summary = goal_summary(goals, requirements, traced, ux_pending)
     return errors, ux_pending, summary

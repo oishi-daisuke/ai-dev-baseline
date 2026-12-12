@@ -20,7 +20,15 @@ AI（Claude Code、Codex など）でシステムを開発するときの、要�
 human/sources.md   human/principles.md   skills/*/SKILL.md、references/
 ```
 
-人の領域の変更は、CI の [human-gate](.github/workflows/human-gate.yml) が、所有者の承認ラベル（`human-approved`）がない PR を不合格にします。
+## 保護対象の変更を承認する手順
+
+[human-gate](.github/workflows/human-gate.yml) は、人の領域、AI への指示、CI、検査、テストを保護します。対象はワークフローの `PROTECTED` に列挙しています。
+
+1. 所有者が変更内容と PR の最新コミットを確認します。
+2. 所有者が PR の会話欄に `human-approved <最新コミットの40桁のSHA>` の1行だけを投稿します。山括弧は含めません。対象の SHA は検査のエラーにも表示されます。
+3. 所有者が `human-approved` ラベルを付けます。既に付いている場合は外して付け直します。コメントだけでは検査は再実行されません。
+
+保護対象を含む PR に追加コミットがあれば、改めて最新の SHA を承認します。組織では `OWNER` に承認者のログイン名を設定します。マージを制限するには、リポジトリ側で検査を必須にし、ワークフローの変更にも所有者レビューを要求してください。
 
 ## 人が読む順番
 
@@ -50,7 +58,16 @@ human/sources.md   human/principles.md   skills/*/SKILL.md、references/
 
 ```bash
 python scripts/check_baseline.py
+python -m unittest discover -s tests -v
 ```
+
+Python 3.12 で検査します。テストは一時ディレクトリにプロジェクトを作成し、通常モードでの文書検査と所有者の承認判定を確認します。GitHub への接続は不要です。
+
+### 導入先の更新
+
+既存プロジェクトでは、先に `python skills/baseline-kickoff/scripts/init_project.py <対象フォルダ> --diff` を実行します。Codex では `--agents-md` も付けます。差分を確認し、同じコマンドから `--diff` を外して不足ファイルを追加します。既存ファイルは上書きしないため、検査スクリプトと承認ワークフローの変更は個別に反映してください。
+
+文書検査用の `check-trace.yml` と非機能項目の一覧 `scripts/nfr-catalog.txt` を含めて更新します。文書検査が確認するのは参照先と記載内容の整合性です。単体テストの実行と合否の確認にはプロジェクト固有の CI が必要です。
 
 ## ライセンス
 

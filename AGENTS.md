@@ -7,7 +7,7 @@
 - `human/`（人間の領域）: 原則、出典、判断の記録、レビューの観点。**読んでよいが、人の承認なしに変えない。** 変えたいときは、提案を Issue か PR の本文に書いて止まる。
 - `skills/`（AI の領域）: スキルの手順とテンプレート。変えてよいが、PR でレビューを受ける。
 
-`human/`、この `AGENTS.md`、`CLAUDE.md`、`.github/`、`scripts/check_baseline.py` を変える PR は、所有者が `human-approved` ラベルを付けるまで CI が不合格にする。
+`human/`、この `AGENTS.md`、`CLAUDE.md`、`.github/`、`scripts/check_baseline.py` と、テスト・配布用検査（対象は human-gate の PROTECTED を参照）を変える PR は、所有者が最新のコミット SHA をコメントで承認し、`human-approved` ラベルを付けるまで CI が不合格にする。手順は README.md に従う。
 
 ## スキルを書くときの規則
 
