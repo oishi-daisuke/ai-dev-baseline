@@ -16,11 +16,11 @@ description: 新しいシステム開発プロジェクトやアプリケーシ�
 次は人が決めることなので、推測で埋めず、聞く（P-01、P-13、P-14）。答えが出ないものは「未定」として残し、5 の仮説に回す。
 
 - このシステムで、誰の、どんな課題を解くのか。成功をどう測るのか
-- 守るべき法令、標準、社内規則（P-06）。製品の出し先（EU など）や契約で、SBOM が求められるか（P-37）
+- 採用する標準と版、判断する責任者（P-08、P-25）。守るべき法令、契約、社内規則（P-06）。製品の出し先（EU など）や契約で、SBOM が求められるか（P-37）
 - 例外なしに守ること（不変条件）。例: 他の利用者のデータを見せない、変更をすべて記録する
 - 人の承認なしに変えてはいけないもの（権限の定義、セキュリティのテストなど）（P-30）
 - AI を組み込むか。組み込むなら、AI に任せる判断と、人に確認させる条件（P-07）
-- 誰が UX を評価するか（実際の利用者か、その代わりか）。PR/FAQ を書くか（任意。展開の仕方で決める）（P-18）
+- UX 評価が必要な場合は誰が評価するか（実際の利用者か、その代わりか）。PR/FAQ を書くか（任意。展開の仕方で決める）（P-18）
 
 ### 2. 文書の骨組みを置く
 
@@ -38,18 +38,28 @@ python <このスキルのフォルダ>/scripts/init_project.py <プロジェク
 | `assets/requirements.md` | `docs/requirements.md` | 要件の表（P-02、P-04、P-05） |
 | `assets/traceability.md` | `docs/traceability.md` | V字モデルの対応表（P-10、P-11） |
 | `assets/verification-levels.md` | `docs/verification-levels.md` | 工程とテストの種類の対応（P-11、P-12） |
-| `assets/nfr-grade-mapping.md` | `docs/nfr-grade-mapping.md` | 非機能要求グレードの対応表と、グレードにない観点（P-20、P-21、P-24） |
+| `assets/profiles/nfr/ipa-nfr-2018/nfr-grade-mapping.md` | `docs/nfr-grade-mapping.md` | IPA 非機能要求グレード2018 の対応表（P-20、P-21、P-25） |
 | `assets/CLAUDE.md` | `CLAUDE.md`（Codex なら `AGENTS.md`） | AI の開発ループの規則 |
 | `assets/check_trace.py` | `scripts/check_trace.py` | 文書の対応の検査（P-36） |
-| `assets/nfr-catalog.txt` | `scripts/nfr-catalog.txt` | 非機能の中項目の照合用一覧（P-20、P-36） |
+| `assets/profiles/nfr/ipa-nfr-2018/nfr-catalog.txt` | `scripts/nfr-catalog.txt` | 非機能の中項目の照合用一覧（P-20、P-36） |
 | `assets/check-trace.yml` | `.github/workflows/check-trace.yml` | PR で文書の対応を検査する CI（P-36） |
+| `assets/check_human_approval.py`、`assets/github_approval.py` | `scripts/` | 判断の比較と GitHub 連携（P-30） |
+| `assets/human-approval*.json`、`assets/human-approval.md` | `.github/human-approval.json`、`docs/human-approval.md` | 承認者 1 名と運用手順。既存では追加保護を監査し、強制への移行は人が決める（P-30） |
 | `assets/human-gate.yml` | `.github/workflows/human-gate.yml` | 人の承認が必要な変更を止める CI（P-30） |
 
 要件の書き方は `baseline-requirements`、検証とトレーサビリティは `baseline-verification`、非機能は `baseline-nfr`、AI の開発ループは `baseline-ai-guardrails` のスキルに従う。
 
+非機能要求は既定で `--nfr-profile ipa-nfr-2018` を使い、`assets/profiles/nfr/ipa-nfr-2018/profile.json` を `scripts/nfr-profile.json` に配置する。指定された標準が未対応なら代替せずに伝える。既存の対応表は上書きしない。旧形式の追加観点は根拠を確認し、必要なら標準の対象外の要件として記録する（P-20、P-24、P-25）。 旧版の E.10 は保持する。再配布前に licenses/ の MIT 表示と IPA の使用条件・変更表示を確認し、不足分は初期化の再実行で補う。
+
+### 任意の開発手順（P-08、P-09、P-26）
+
+DS-930 を採用した場合は初期化後、開発中、リリース前にそれぞれ `--ds930-check initial`、`--ds930-check development`、`--ds930-check release` を使える。未確認の事実や証跡を補作しない。記入状況と人が判断する範囲を区別して報告する（P-08、P-26）。
+
+導入先がデジタル庁の AI駆動開発実践ガイドブック第1.0版を選んだ場合だけ、初期化と更新確認に `--development-profile ds-930` を追加する。IPA の非機能項目は変えない。配置した `docs/development/ds-930.md` を開き、対象工程と優先関係の根拠を記入し、1.3～2.3 の確認表と原典 2.4 の各リストを確認する機会と判断者を整理する。設定例の適用や採否は人に委ねる。
+
 ### 3. 検査を動かす
 
-既存のプロジェクトにベースラインの更新を取り込むときは、`init_project.py <プロジェクトのパス> --diff` で、テンプレートとの違い（足りない表や列、スクリプトの差分）を表示し、直す（P-36）。
+既存のプロジェクトにベースラインの更新を取り込むときは、`init_project.py <プロジェクトのパス> --diff` で、テンプレートとの違い（足りない表や列、スクリプトの差分）を表示し、直す（P-36）。承認規則の改訂に警告が出たら、対象文書と変更履歴を人に示し、独自の保護を残して反映する範囲を確認する。改訂番号だけを更新しない（P-30）。
 
 `python scripts/check_trace.py` を実行し、合格させる。生成した CI が動くことを確認する。既存の CI がある場合は不足する検査を統合する（P-36）。単体テストは別に設定する（P-15）。
 
@@ -64,7 +74,7 @@ python <このスキルのフォルダ>/scripts/init_project.py <プロジェク
 
 ### 5. 未定のものを仮説にする
 
-1 で決まらなかったことは、仮の値、理由、見直しの条件を書いて残す（P-03、P-22）。空欄や「TBD」だけにしない。
+1 で決まらなかったことは、未決定の理由、必要な情報、見直しの条件を書いて残す（P-03、P-22）。空欄や「TBD」だけにしない。
 
 ## 報告
 
