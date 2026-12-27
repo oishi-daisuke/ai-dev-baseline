@@ -4,7 +4,7 @@
 
 ## 非公開で報告する
 
-初回公開時の窓口として GitHub の非公開脆弱性報告を予定しています。受付開始は未確認です。リポジトリの Security に「Report a vulnerability」が表示される場合は、[GitHub の非公開報告手順](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/report-privately) に従ってください。
+脆弱性の疑いは [GitHub の非公開報告フォーム](https://github.com/oishi-daisuke/ai-dev-baseline/security/advisories/new) からお知らせください。手順は [GitHub の非公開報告ガイド](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/report-privately) をご覧ください。
 
 ボタンがない場合は、公開 Issue で「非公開の連絡方法を案内してください」とだけお知らせください。非公開の経路を確認するまで詳細の送付はお待ちください。
 
