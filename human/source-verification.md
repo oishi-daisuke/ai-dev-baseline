@@ -13,7 +13,7 @@
 | SRC-METI-AI | 参考資料 | 関連節本文 | 2026-12-26 | P-07 | 第1.2版（2026-03-31） | 公平性に関する人間の判断の介在、ガバナンスの継続的な監視・評価。P-07 の採否は導入先が判断。 |
 | SRC-AIST-GENAI | 参考資料 | 関連節本文 | 2026-12-26 | P-07 | 第1版（2025-05-26）IPRI-TR-2025-01 / CPSEC-TR-2025001 | [第1版本文](https://www.digiarc.aist.go.jp/publication/aiqm/GenAIQuality-requirements-rev1.0.0.0019.pdf) の実行監視、A1.2.2。出力の不確実性と人の監視。 |
 | SRC-QA4AI | 参考資料 | 関連節本文 | 2026-12-26 | P-07 | 2025.04版（2025-04-10） | [2025.04版 PDF](https://raw.githubusercontent.com/qa4ai/Guidelines/refs/heads/main/QA4AI.Guidelines.202504.pdf) の PDF 19・26 ページで運用時の変化、37・127 でデータ品質、314～315 で生成結果の不確実性を確認。 |
-| SRC-ISO29119 | 関連規格 | 公式概要 | 2026-12-26 | P-16 | 29119-1 は Edition 2（2022-01） | テストの一般概念。独立性を定めた条項は未確認。P-16 の採用経緯は SRC-VMPORTAL、検証例は DS-930。 |
+| SRC-ISO29119 | 関連規格 | 公式概要 | 2026-12-26 | P-16 | 29119-1 は Edition 2（2022-01） | テストの一般概念。独立性を定めた条項は未確認。P-16 は本プロジェクトの運用方針。検証例は DS-930。 |
 | SRC-WCAG | 直接根拠 | 関連節本文 | 2026-12-26 | P-24 | W3C 勧告（初版 2023-10-05、採用版 2024-12-12） | 5.2.1 の適合レベル A、AA、AAA。採否や水準を決める手順は 0004。 |
 | SRC-OWASP-AGENTIC | 直接根拠 | 関連節本文 | 2026-12-26 | P-30, P-31, P-32 | 2026 年版（2025-12-09 公開） | [ASI01](https://genai.owasp.org/agentic-applications-2026/asi01-agent-goal-hijack/) と [ASI03](https://genai.owasp.org/agentic-applications-2026/asi03-identity-and-privilege-abuse/) は P-32 の最小権限を支持。P-30・31 の承認手順には参考資料として使用。 |
 | SRC-OWASP-LLM | 参考資料 | 関連節本文 | 2026-12-26 | P-33 | 2026 年版 | [LLM06:2026](https://genai.owasp.org/llm2026/llm062026-unbounded-consumption/) の消費上限・停止。2025 年版の番号は LLM10。再試行の運用は独自。 |
