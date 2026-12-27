@@ -162,3 +162,4 @@ class ApprovalTests(unittest.TestCase):
     def test_removed(self):
         self.data["labels"] = [[]]
         self.assertRaises(SystemExit, self.evaluate)
+# Verify human-gate on a protected test file.
