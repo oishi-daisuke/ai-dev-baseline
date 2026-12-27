@@ -1,85 +1,35 @@
-# 人の承認が必要なファイルを変える PR を、所有者が対象 SHA をコメントで承認し、human-approved ラベルを付けるまで不合格にする。
-# PROTECTED に、守るパスを書く。PROTECTED_EXISTING のパスは、既存のファイルの変更と削除だけを止め、追加は通す。
-# OWNER は個人のリポジトリの所有者。組織のリポジトリでは、承認する人の GitHub のログイン名に置き換える。
 name: human-gate
-
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+  pull_request_target:
+    types: [opened, synchronize, reopened, labeled, unlabeled, edited, ready_for_review]
+  issue_comment:
+    types: [created, edited, deleted]
 
 permissions:
   contents: read
   pull-requests: read
   issues: read
+  statuses: write
 
 jobs:
-  gate:
+  approval-evaluation:
+    if: github.event_name == 'pull_request_target' || github.event.issue.pull_request
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: approval-${{ github.event.pull_request.number || github.event.issue.number }}
+      cancel-in-progress: false
     steps:
-      - name: 守るパスの変更と、承認のラベルを確かめる
+      # PR のコードは展開・実行しない。設定も既定ブランチから読み取る。
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/heads/${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            .github
+      - name: 最新の PR を評価して head SHA に gate を報告
         env:
           GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-          OWNER: ${{ github.repository_owner }}
-          # 人の領域、AI への規則、検査そのもの。検査を弱める変更も人の承認を要る
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PROTECTED: |
-            human/
-            CLAUDE.md
-            AGENTS.md
-            .github/
-            scripts/check_baseline.py
-            tests/
-            skills/baseline-kickoff/assets/human-gate.yml
-            skills/baseline-kickoff/assets/check-trace.yml
-            skills/baseline-kickoff/assets/check_trace.py
-            skills/baseline-kickoff/assets/nfr-catalog.txt
-          PROTECTED_EXISTING: ""
-        run: |
-          set -eu
-          changed=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[] | "\(.status)\t\(.filename)\t\(.previous_filename // "")"')
-          hits=""
-          while IFS=$'\t' read -r status file previous; do
-            [ -z "$file" ] && continue
-            for p in $PROTECTED; do
-              case "$file" in "$p"*) hits="$hits $file";; esac
-              case "$previous" in "$p"*) hits="$hits $previous";; esac
-            done
-            if [ "$status" != "added" ]; then
-              for p in $PROTECTED_EXISTING; do
-                case "$file" in "$p"*) hits="$hits $file";; esac
-                case "$previous" in "$p"*) hits="$hits $previous";; esac
-              done
-            fi
-          done <<< "$changed"
-          if [ -z "$hits" ]; then
-            echo "守るパスの変更はありません"
-            exit 0
-          fi
-          echo "人の承認が必要な変更: $hits"
-          # コメントはデータとして読み、所有者と対象コミットを完全一致で照合する。
-          python3 - <<'APPROVAL'
-          import json
-          import os
-          import subprocess
-
-          def records(resource):
-              url = f"repos/{os.environ['REPO']}/issues/{os.environ['PR']}/{resource}"
-              pages = json.loads(subprocess.check_output(["gh", "api", "--paginate", "--slurp", url]))
-              return [item for page in pages for item in page]
-
-          owner = os.environ["OWNER"].casefold()
-          label = "human-approved"
-          expected = f"{label} {os.environ['HEAD_SHA']}"
-          events = [e for e in records("events") if e["event"] in ("labeled", "unlabeled")
-                    and e["label"]["name"] == label]
-          active = any(item["name"] == label for item in records("labels"))
-          if (not active or not events or events[-1]["event"] != "labeled"
-                  or (events[-1].get("actor") or {}).get("login", "").casefold() != owner):
-              raise SystemExit(f"所有者が PR に「{expected}」とコメントし、{label} ラベルを付けてください")
-          if not any((c.get("user") or {}).get("login", "").casefold() == owner
-                     and (c.get("body") or "").strip() == expected for c in records("comments")):
-              raise SystemExit(f"所有者が PR に「{expected}」とコメントし、ラベルを付け直してください")
-          print(f"所有者の承認を確認しました: {expected}")
-          APPROVAL
+          PR: ${{ github.event.pull_request.number || github.event.issue.number }}
+        run: python3 -B scripts/github_approval.py baseline

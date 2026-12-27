@@ -1,5 +1,8 @@
 # 人間の領域と、AI への規則と、検査は所有者がレビューする
 /human/ @oishi-daisuke
+/skills/baseline-ai-guardrails/SKILL.md @oishi-daisuke
+/skills/baseline-ai-guardrails/references/ @oishi-daisuke
+/skills/baseline-kickoff/assets/profiles/development/ @oishi-daisuke
 /AGENTS.md @oishi-daisuke
 /CLAUDE.md @oishi-daisuke
 /.github/ @oishi-daisuke
@@ -8,4 +11,12 @@
 /skills/baseline-kickoff/assets/human-gate.yml @oishi-daisuke
 /skills/baseline-kickoff/assets/check-trace.yml @oishi-daisuke
 /skills/baseline-kickoff/assets/check_trace.py @oishi-daisuke
-/skills/baseline-kickoff/assets/nfr-catalog.txt @oishi-daisuke
+/skills/baseline-kickoff/assets/profiles/nfr/ @oishi-daisuke
+/skills/baseline-kickoff/scripts/init_project.py @oishi-daisuke
+/LICENSE @oishi-daisuke
+/THIRD_PARTY_NOTICES.md @oishi-daisuke
+/skills/baseline-kickoff/assets/ai-dev-baseline-MIT.txt @oishi-daisuke
+/scripts/check_human_approval.py @oishi-daisuke
+/scripts/github_approval.py @oishi-daisuke
+/skills/baseline-kickoff/assets/ @oishi-daisuke
+/skills/baseline-kickoff/scripts/ @oishi-daisuke

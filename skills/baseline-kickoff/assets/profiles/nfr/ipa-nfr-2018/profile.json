@@ -1,0 +1,14 @@
+{
+  "id": "ipa-nfr-2018",
+  "name": "非機能要求グレード2018",
+  "publisher": "独立行政法人情報処理推進機構",
+  "edition": "2018",
+  "source_id": "SRC-IPA-NFR",
+  "source_url": "https://www.ipa.go.jp/archive/digital/iot-en-ci/jyouryuu/hikinou/ent03-b.html",
+  "terms_url": "https://www.ipa.go.jp/archive/digital/iot-en-ci/jyouryuu/hikinou/ent03-b-1.html",
+  "catalog": "nfr-catalog.txt",
+  "template": "nfr-grade-mapping.md",
+  "item_count": 35,
+  "catalog_sha256": "647cccd2467470b0a68092b4064a71eb3d18baf071b8f2598ee8938132840825",
+  "revision": 1
+}
